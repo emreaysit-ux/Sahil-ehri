@@ -6,7 +6,10 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 32;
-const PAGE = fs.readFileSync(path.join(__dirname, 'index.html'));
+// index.html 'public' klasöründe ya da ana klasörde olabilir
+const PAGE_PATH = [path.join(__dirname, 'public', 'index.html'), path.join(__dirname, 'index.html')].find(p => fs.existsSync(p));
+if (!PAGE_PATH) { console.error('index.html bulunamadı! public/index.html ya da index.html yükle.'); process.exit(1); }
+const PAGE = fs.readFileSync(PAGE_PATH);
 
 const server = http.createServer((req, res) => {
   if (req.url === '/health') { res.writeHead(200); res.end('ok'); return; }
@@ -15,7 +18,7 @@ const server = http.createServer((req, res) => {
 });
 
 // Oyuncunun gönderebileceği alanlar ve türleri
-const FIELDS = { x: 'n', z: 'n', y: 'n', a: 'n', p: 'n', b: 'n', h: 'n', ph: 'n', hc: 'n', hp: 'n', c: 's', cc: 's', nm: 's' };
+const FIELDS = { x: 'n', z: 'n', y: 'n', a: 'n', p: 'n', b: 'n', h: 'n', ph: 'n', hc: 'n', hp: 'n', c: 's', cc: 's', nm: 's', rd: 's', se: 'n' };
 const clean = d => {
   const out = {};
   if (!d || typeof d !== 'object' || Array.isArray(d)) return out;
