@@ -1,0 +1,9 @@
+{
+  "name": "sahil-sehri",
+  "version": "1.0.0",
+  "description": "Sahil Şehri - tarayıcı oyunu ve çok oyunculu sunucu",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
