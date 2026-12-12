@@ -2164,7 +2164,7 @@ const perfStep=on=>{const now=performance.now();if(!on){PERF.t0=0;PERF.n=0;retur
  else if(fps>57&&PERF.pr<PERF.max){PERF.pr=Math.min(PERF.max,+(PERF.pr+.1).toFixed(2));ren.setPixelRatio(PERF.pr);resize();PERF.cd=4;PERF.lock=false;}};
 
 /* ---------- yarış pisti: arkadaşlarla 3 turluk yarış (silahlı ve uçan araçlar yasak) ---------- */
-const RACE={in:false,st:'off',rs:0,lap:0,cp:0,fin:0,slot:-1,ent:null,gate:null,doneT:0,lastCP:0,stuckT:0,best:LS.get('raceBest',0),cdShown:-1,res:null};
+const RACE={in:false,st:'off',rs:0,lap:0,cp:0,fin:0,slot:-1,ent:null,gate:null,doneT:0,lastCP:0,stuckT:0,best:0,bestL:false,cdShown:-1,res:null};
 const raceBanned=c=>!!(c&&(c.spec.gun||c.spec.hover||c.spec.jet||c.spec.heli||c.spec.tank||c.spec.glide));
 const trkBuild=()=>{TRK.ready=true;const C=[[0,-250],[180,-250],[262,-185],[262,-45],[175,15],[175,105],[262,170],[240,262],[85,282],[-55,222],[-125,262],[-245,240],[-272,100],[-185,22],[-262,-80],[-242,-222],[-120,-262]].map(p=>[p[0]+TRK.cx,p[1]+TRK.cz]);
  const n=C.length,S=[];for(let i=0;i<n;i++){const p0=C[(i-1+n)%n],p1=C[i],p2=C[(i+1)%n],p3=C[(i+2)%n],L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),k=Math.max(2,Math.round(L/4));
@@ -2220,7 +2220,7 @@ const raceEnter=()=>{const c=pl.car;
  if(raceBanned(c)){showMsg('Silahlı ve uçan araçlar yarışa giremez!',3);return;}
  if(stars>0){showMsg('Polis seni ararken yarışa giremezsin.',3);return;}
  if(M.i>=0){showMsg('Önce görevini bitir.',3);return;}
- if(!TRK.ready)trkBuild();
+ if(!TRK.ready)trkBuild();if(!RACE.bestL){RACE.bestL=true;RACE.best=LS.get('raceBest',0);}
  const now=Date.now(),open=racePeers().filter(p=>(+p.presence.rs||0)>now+3500).map(p=>+p.presence.rs);
  RACE.rs=open.length?Math.min(...open):now+(syncOn()?15000:4500);
  Object.assign(RACE,{in:true,st:'lobby',lap:0,cp:0,fin:0,slot:-1,doneT:0,lastCP:0,stuckT:0,cdShown:-1,res:null,ti:0});
