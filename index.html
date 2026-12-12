@@ -860,7 +860,7 @@ const VT={
  bicer:{name:'Biçerdöver',cls:'work',w:3.4,h:2.2,l:7.5,cw:2,ch:1.4,cl:2.2,cz:1.4,max:13,acc:6,steer:1.6,hp:420,big:1,combine:1,col:'#e0a800',pal:['#e0a800']},
  karavan:{name:'Ana Gemi',cls:'work',w:2.5,h:2.3,l:8,cw:2.3,ch:.8,cl:2.2,cz:2.6,max:24,acc:9,steer:1.6,hp:280,big:1,camper:1,col:'#e8e2cf',pal:['#e8e2cf']},
  heli:{name:'Polis Helikopteri',cls:'mil',heli:1,w:2.2,h:1.8,l:6,max:30,acc:10,steer:1,hp:170,col:'#17181c',pal:['#17181c']},
- yolcu:{name:'Yolcu Uçağı',cls:'air',w:2.2,h:1.3,l:9,cw:1.2,ch:.5,cl:5,cz:-1.5,max:38,acc:9,steer:.8,hp:420,jet:1,civ:1,scale:2.6,col:'#f4f4f2',pal:['#f4f4f2'],desc:'Havalimanındaki yolcu uçağı.'},
+ yolcu:{name:'Yolcu Uçağı',cls:'air',w:2.2,h:1.3,l:9,cw:1.2,ch:.5,cl:5,cz:-1.5,max:38,acc:9,steer:.8,hp:420,jet:1,civ:1,scale:1.9,col:'#f4f4f2',pal:['#f4f4f2'],desc:'Havalimanındaki yolcu uçağı.'},
  jet:{name:'Savaş uçağı',cls:'mil',w:2.2,h:1.3,l:9,cw:1.2,ch:.5,cl:5,cz:-1.5,max:40,acc:16,steer:1.2,hp:260,jet:1,col:'#7d848c',price:200000,pal:['#7d848c','#3a4a3a','#1c1c22','#c9ccd2'],desc:'Roketli savaş jeti. Sahil pistinden kalk, Boşluk ile roket at.'},
  ozeljet:{name:'Özel Jet',cls:'fly',w:2.2,h:1.3,l:9,cw:1.2,ch:.5,cl:5,cz:-1.5,max:40,acc:15,steer:1.0,hp:220,jet:1,civ:1,scale:1.3,col:'#f4f4f2',price:120000,pal:['#f4f4f2','#1c1c22','#c9a227','#1c3f94'],desc:'Lüks yolcu jeti. Silahsız ama geniş ve hızlı.'},
  kargo:{name:'Kargo uçağı',cls:'mil',w:2.2,h:1.3,l:9,cw:1.2,ch:.5,cl:5,cz:-1.5,max:34,acc:11,steer:.8,hp:600,jet:1,civ:1,scale:2,col:'#5f6b4a'},
@@ -872,6 +872,8 @@ const VT={
  sport:{name:'Kartal RR',cls:'moto',w:1.0,h:.6,l:2.4,cw:.8,ch:.3,cl:.8,cz:-.2,max:60,acc:40,steer:3.1,hp:70,bike:1,moto:1,sport:1,price:18000,pal:['#ff6a00','#1c3f94','#f4f4f2','#b8e600','#0d0d0f'],desc:'Yarış motoru. Şehirde ondan hızlısı yok.'},
  simsek:{name:'Şimşek',cls:'lux',w:2.42,h:.52,l:4.8,cw:1.66,ch:.44,cl:1.6,cz:-.55,max:57,acc:33,steer:2.7,hp:100,price:25000,spoiler:1,wedge:1,desc:'Şehrin en hızlısı. Süper spor.'}
 };
+/* lüks ve uçan araçlar: önce 10 kat, sonra 6 kat indirim (net 10/6) */
+for(const t in VT){const v=VT[t];if(v.price&&(v.cls==='lux'||v.hover||v.jet))v.price=Math.round(v.price*10/6/500)*500;}
 const NORMALS=['kedi','sedan','sedan','taksi','kamyonet','minibus','kedi','sedan'],LUXES=['gt','klasik','kraliyet','canavar','simsek','gt','klasik','kraliyet','canavar','simsek','alev'];
 const MOTOS=['scooter','motor','motor','chopper','sport','scooter'];
 const trafficType=()=>{const r=Math.random();return r<.16?pick(MOTOS):r<.28?pick(LUXES):pick(NORMALS);};
@@ -1598,20 +1600,25 @@ const findTarget=W=>{const fx_=Math.sin(pl.a),fz=Math.cos(pl.a);let best=null,bs
  for(const o of officers)if(o.state!=='down')consider(o,false,true);
  for(const o of foes)if(o.state!=='down')consider(o,false,'foe');
  for(const c of cars)if(!c.dead&&c!==pl.car)consider(c,true);
- for(const r of ffTargets())consider(r,false,'pvp');
  return best;};
+/* oyuncu vuruşu: kilitlenme yok, bakılan yöne düz bir ışın — gerçekten nişan almak gerekir */
+const pvpRay=(a,range,x0,z0)=>{const fx_=Math.sin(a),fz=Math.cos(a);let hit=null;
+ for(const r of ffTargets()){const dx=r.x-x0,dz=r.z-z0,along=dx*fx_+dz*fz;if(along<.3||along>range)continue;
+  const side=Math.abs(dx*fz-dz*fx_),rad=r.car?1.25:.55;if(side<rad&&(!hit||along<hit.d))hit={o:r,d:along};}
+ return hit;};
 const shoot=W=>{
  if(pl.ammo[W.id]<=0){showMsg('Mermi bitti! Silahçıdan mermi al ya da 1 / C ile silah değiştir.',2.5);pl.fireCd=.6;return;}
  pl.ammo[W.id]--;pl.fireCd=W.rate;pl.aimT=1.5;
- let fx_=Math.sin(pl.a),fz=Math.cos(pl.a);const best=findTarget(W);
+ let fx_=Math.sin(pl.a),fz=Math.cos(pl.a);let best=findTarget(W);const pv=pvpRay(pl.a,W.range,pl.x,pl.z);
+ if(pv&&(!best||pv.d<best.d+1))best=null;
  if(best){pl.a=Math.atan2(best.o.x-pl.x,best.o.z-pl.z);fx_=Math.sin(pl.a);fz=Math.cos(pl.a);}
  const x0=pl.x+fx_*.9,z0=pl.z+fz*.9;
  bang(W.id==='shotgun'?.55:W.id==='uzi'?.22:.32,W.id==='shotgun'?.35:.14,W.id==='shotgun'?700:1300);
  for(let k=0;k<(W.pellets||1);k++){
   const sp=(k-((W.pellets||1)-1)/2)*.09;
+  if(pv&&!best){const a=pl.a+sp+(Math.random()-.5)*(1-W.acc)*.12,h=pvpRay(a,W.range,pl.x,pl.z),L=h?h.d:W.range;tracer(x0,1.45,z0,pl.x+Math.sin(a)*L,1.25,pl.z+Math.cos(a)*L);if(h)hitRemote(h.o,PVPD[W.id]||15);continue;}
   if(best&&Math.random()<W.acc){const o=best.o;tracer(x0,1.45,z0,o.x+sp*best.d*Math.cos(pl.a),best.isCar?1.1:1.3,o.z-sp*best.d*Math.sin(pl.a));
-   if(best.cop==='pvp'){hitRemote(o,PVPD[W.id]||15);}
-   else if(best.cop==='foe'){downFoe(o);}
+   if(best.cop==='foe'){downFoe(o);}
    else if(best.cop){if(o.state!=='down'){downOff(o);addHeat(1.5);}}
    else if(best.isCar){o.hp-=W.dmg;if(o.nid&&syncOn()&&!npcAuth())NET.room.sendReq({k:'d',nid:o.nid,n:W.dmg});if(o.driver==='cop')addHeat(.5);else if(o.driver==='npc'&&o.hp<60){o.driver=null;}}
    else if(o.state!=='down'){knock(o);addHeat(1);if(Math.random()<.5)addCash(o.x,o.z,5+Math.floor(Math.random()*30),true);}}
@@ -2026,7 +2033,7 @@ if(bustT>(pl.car?2:1.2)*(stars<=2?1.8:1))lose('YAKALANDIN','#4a86ff');
   else if(pl.car&&HO.own.some(i=>Math.hypot(pl.car.x-HOUSES[i].gar.x,pl.car.z-HOUSES[i].gar.z)<12))h='Garaj: aracı koymak için sarı işarete yavaşça gir';
   else if(!pl.car&&HOUSES.some((H,i)=>!owns(i)&&Math.hypot(pl.x-H.door.x,pl.z-H.door.z)<7)){const H=HOUSES.find((H,i)=>!owns(i)&&Math.hypot(pl.x-H.door.x,pl.z-H.door.z)<7);h=`Satılık: ${H.name} · ${fmt(H.price)} · Telefon > Emlak`;}
   else if(pl.ride)h=`Yolcusun · ${isTouch?'İN':'F'}: in`;
-  else if(ONLINE&&!pl.car&&[...NET.remotes.values()].some(r=>r.car&&!r.rd&&Math.hypot(r.x-pl.x,r.z-pl.z)<4.8)){const r=[...NET.remotes.values()].find(r=>r.car&&!r.rd&&Math.hypot(r.x-pl.x,r.z-pl.z)<4.8),n=ridersOf(r.peer).length+1,cap=seatsOf(r.ctype);h=n>=cap?`Araç dolu (${cap}/${cap})`:`${isTouch?'BİN':'F'}: ${r.name||'arkadaşının'} aracına bin (${n}/${cap})`;}
+  else if(ONLINE&&!pl.car&&[...NET.remotes.values()].some(r=>r.car&&!r.rd&&Math.hypot(r.x-pl.x,r.z-pl.z)-rideX(r)<4.8)){const r=[...NET.remotes.values()].find(r=>r.car&&!r.rd&&Math.hypot(r.x-pl.x,r.z-pl.z)-rideX(r)<4.8),n=ridersOf(r.peer).length+1,cap=seatsOf(r.ctype);h=n>=cap?`Araç dolu (${cap}/${cap})`:`${isTouch?'BİN':'F'}: ${r.name||'arkadaşının'} aracına bin (${n}/${cap})`;}
   else if(pl.car&&ONLINE&&NET.room&&ridersOf(NET.myId()).length)h=`Araçta ${ridersOf(NET.myId()).length+1}/${seatsOf(pl.car.type)} kişi`;
   else if(M.hint)h=M.hint;
   else if(pl.car&&pl.car.spec.jet)h=pl.car.y>.5?`İrtifa ${Math.round(pl.car.y)} m · ${Math.round(pl.car.v*3)} km/s`+(pl.car.spec.civ?'':` · roket: ${isTouch?'ATEŞ':'Boşluk'}`):`Pistte hızlan (${Math.round(Math.abs(pl.car.v)*3)} / 135 km/s) · ${isTouch?'joystick yukarı':'W'} ile kalk`;
@@ -2081,7 +2088,7 @@ const drawBig=()=>{const S=bm.width,k=S/MW,X=x=>(x-MX0)*k,Z=z=>(z-MZ0)*k;
  {const t=ISL;bg.fillStyle='#f0d49a';bg.fillRect(X(t.x0),Z(t.z0),(t.x1-t.x0)*k,(t.z1-t.z0)*k);}
  const tag=(t,x,z,col,below)=>{bg.font=`700 ${fs}px Rubik,sans-serif`;const w=bg.measureText(t).width+12,h=fs+8,cx=clamp(X(x),w/2+2,S-w/2-2),cy=Z(z)+(below?r*2.2+h/2:-r*2.4-h/2);
   bg.fillStyle='rgba(15,8,22,.88)';bg.fillRect(cx-w/2,cy-h/2,w,h);bg.fillStyle=col;bg.fillRect(cx-w/2,cy-h/2,4,h);bg.fillStyle='#fff';bg.fillText(t,cx+2,cy+1);};
- if(ONLINE&&M.i<0)HS.forEach((h,k)=>{if(k>heistDone)return;ic(h.at[0],h.at[1],k<heistDone?'#2e8b57':'#3ee07a',r*1.2);if(k===Math.min(heistDone,HS.length-1))tag(`$ ${h.title}`,h.at[0],h.at[1],'#3ee07a');});
+ if(ONLINE&&M.i<0)HS.forEach((h,k)=>{ic(h.at[0],h.at[1],hDone(k)?'#2e8b57':'#3ee07a',r*1.2);tag(`$ ${h.title}`,h.at[0],h.at[1],hDone(k)?'#2e8b57':'#3ee07a');});
  if(!ONLINE&&M.i<0&&storyDone<MS.length){const a=MS[storyDone].at;ic(a[0],a[1],'#ff8c1a',r*1.3);tag(`${storyDone+1}. ${MS[storyDone].title}`,a[0],a[1],'#ff8c1a');}
  {const t=misTarget();if(t){ic(t[0],t[1],'#ff8c1a',r*1.3);bg.fillStyle='#fff';bg.beginPath();bg.arc(X(t[0]),Z(t[1]),r*.4,0,2*PI);bg.fill();tag(CM().title,t[0],t[1],M.kind==='heist'?'#3ee07a':'#ff8c1a');}}
  if(mis.on)tag('Teslimat',mis.x,mis.z,'#ff3030');else if(M.i<0)tag('Teslimat işi',home.x,home.z,'#ffd23a',1);
@@ -2104,7 +2111,7 @@ const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 let mRows=[];
 const missionRows=()=>{const r=[];
  if(M.i>=0){const t=misTarget();r.push({col:M.kind==='heist'?'#3ee07a':'#ff8c1a',title:M.kind==='heist'?`Soygun · ${CM().title}`:`Hikâye ${M.i+1}/${MS.length} · ${CM().title}`,sub:$('obj').textContent||'Görev sürüyor',at:t,act:1});}
- else if(ONLINE){const k=Math.min(heistDone,HS.length-1);r.push({col:'#3ee07a',title:`Soygun ${k+1}/${HS.length} · ${HS[k].title}`,sub:heistDone>=HS.length?'Hepsi açıldı, istediğini tekrar oyna':'Başlamak için yeşil $ işaretine git',at:HS[k].at});}
+ else if(ONLINE){let k=HS.findIndex((h,i)=>!hDone(i));if(k<0)k=0;r.push({col:'#3ee07a',title:`Soygun · ${HS[k].title}`,sub:`Bütün soygunlar açık (${heistDone}/${HS.length} bitti) · yeşil $ işaretlerine git`,at:HS[k].at});}
  else if(storyDone<MS.length)r.push({col:'#ff8c1a',title:`Hikâye ${storyDone+1}/${MS.length} · ${MS[storyDone].title}`,sub:'Başlamak için turuncu işarete git',at:MS[storyDone].at});
  else r.push({col:'#8a8a8a',title:'Hikâye tamamlandı',sub:`${MS.length} görevin hepsi bitti`});
  if(mis.on)r.push({col:'#ff3030',title:'Teslimat işi · aktif',sub:`Paketi kırmızı noktaya götür · ${Math.max(0,Math.ceil(mis.t))} sn kaldı · $${mis.reward}`,at:[mis.x,mis.z],act:1});
@@ -2150,7 +2157,7 @@ const drawMap=(px,pz)=>{
  for(const f of foes)if(f.state!=='down'&&(!f.base||BST.alarm))dot(f.x,f.z,'#ff3030',3.5,false);
  for(const c of cars)if(c.driver==='foe')dot(c.x,c.z,'#ff3030',5.5,false);
  if(storyM.visible)dot(storyM.position.x,storyM.position.z,'#ff8c1a',7,true);
- if(ONLINE&&M.i<0)HS.forEach((h,k)=>{if(k<=heistDone)dot(h.at[0],h.at[1],'#3ee07a',k===heistDone?7:5,k===heistDone);});
+ if(ONLINE&&M.i<0)HS.forEach((h,k)=>{dot(h.at[0],h.at[1],hDone(k)?'#2e8b57':'#3ee07a',hDone(k)?5:6,!hDone(k));});
  for(const r of NET.remotes.values())dot(r.x,r.z,'#7dffad',5,true);
  {const t=misTarget();if(t)dot(t[0],t[1],'#ff8c1a',6,true);}
  mx.translate(MR,MR);mx.rotate((pl.car?pl.car.a:pl.a)-yaw);
@@ -2211,8 +2218,8 @@ const renderPhone=()=>{const B=$('phBody'),T_=$('phTitle');$('phMoney').textCont
   B.innerHTML=rows.map((r,k)=>`<div class="jr"><i style="background:${r.col}"></i><div><b>${escH(r.title)}</b><small>${escH(r.sub)}</small></div>${r.at?`<button class="pb" data-route="${k}">Yol</button>`:''}</div>`).join('')+
   `<h4>Hikâye ilerlemesi</h4><div class="prog"><b style="width:${storyDone/MS.length*100}%"></b></div><p class="empty">${storyDone} / ${MS.length} görev tamamlandı</p>`;return;}
  if(phApp==='heists'){T_.textContent='Soygunlar';
-  B.innerHTML=`<p class="empty">${heistDone}/${HS.length} soygun tamamlandı. Kolaydan zora açılır; bitirdiğin bir soygun sıradakini açar. Online odada: ${NET.ok?NET.peersArr().length+1:1} oyuncu.</p>`+
-  HS.map((h,k)=>{const open=k<=heistDone,done=k<heistDone;return `<div class="jr"><i style="background:${done?'#3ee07a':open?'#ffd23a':'#555'}"></i><div><b>${k+1}. ${escH(h.title)}</b><small>${open?`${h.crew} · ${'★'.repeat(h.diff)} · $${(done?h.reward/2:h.reward).toLocaleString('tr-TR')}${done?' (tekrar)':''}`:'Kilitli: önce önceki soygunu bitir'}</small></div>${open?`<button class="pb" data-hr="${k}">Yol</button>`:''}</div>`;}).join('');return;}
+  B.innerHTML=`<p class="empty">${heistDone}/${HS.length} soygun tamamlandı. Hepsi açık: istediğini istediğin sırayla yap (zorluk yıldızlarına bak). Online odada: ${NET.ok?NET.peersArr().length+1:1} oyuncu.</p>`+
+  HS.map((h,k)=>{const open=true,done=hDone(k);return `<div class="jr"><i style="background:${done?'#3ee07a':open?'#ffd23a':'#555'}"></i><div><b>${k+1}. ${escH(h.title)}</b><small>${open?`${h.crew} · ${'★'.repeat(h.diff)} · $${(done?h.reward/2:h.reward).toLocaleString('tr-TR')}${done?' (tekrar)':''}`:'Kilitli: önce önceki soygunu bitir'}</small></div>${open?`<button class="pb" data-hr="${k}">Yol</button>`:''}</div>`;}).join('');return;}
  if(phApp==='radio'){T_.textContent='Radyo';
   B.innerHTML=`<p class="empty">Arabaya binince radyo çalar. Arabadayken R tuşu ya da RADYO düğmesi istasyon değiştirir.</p>`+
   [[-1,'Kapalı','Sessiz sürüş'],...STATIONS.map((x,k)=>[k,x.name,x.tag])].map(([k,n,t])=>`<div class="jr"><i style="background:${k<0?'#8a8a8a':['#2e8b57','#e0607a','#3aa0ff'][k]}"></i><div><b>${n}</b><small>${t}</small></div><button class="pb" data-st="${k}" ${MUS.st===k?'disabled':''}>${MUS.st===k?'Çalıyor':'Seç'}</button></div>`).join('')+
@@ -2633,7 +2640,7 @@ const openChoice=(q,labels,cb)=>{openDialog([q],null);DLG.choice=cb;$('dlg').cla
 
 /* ---------- ONLINE: soygunlar ---------- */
 let ONLINE=false;
-let heistDone=0;
+let heistDone=0,HDN=[];const hDone=k=>!!HDN[k];
 const SAFE=Bk(3,4),ISLD=[652,-30],ISLX=[706,52],ISLV=[728,-62];
 const HS=[
 {title:'Kıyı Bankası İşi',at:Bk(3,5),crew:'2 oyunculu',diff:1,reward:25000,desc:'Batıdaki küçük banka şubesini soy, zırhlı araçla kaç.',kit:1,
@@ -2768,9 +2775,9 @@ const HS=[
 ];
 const hMarks=HS.map(()=>{const m=mkMarker(0x3ee07a,1.9);m.visible=false;return m;});
 let hLatch=-1;
-const heistMarkers=(px,pz,hide)=>{HS.forEach((h,k)=>{const on=ONLINE&&!hide&&k<=heistDone;hMarks[k].visible=on;if(on){hMarks[k].position.set(h.at[0],0,h.at[1]);hMarks[k].userData.a.position.y=4.6+Math.sin(time*3+k)*.4;}});
+const heistMarkers=(px,pz,hide)=>{HS.forEach((h,k)=>{const on=ONLINE&&!hide;hMarks[k].visible=on;if(on){hMarks[k].position.set(h.at[0],0,h.at[1]);hMarks[k].userData.a.position.y=4.6+Math.sin(time*3+k)*.4;}});
  if(hide||state!=='play'||mis.on)return;
- for(let k=0;k<=Math.min(heistDone,HS.length-1);k++){const d=Math.hypot(px-HS[k].at[0],pz-HS[k].at[1]);if(d<(pl.car?4.5:2.6)){if(hLatch!==k){hLatch=k;openHeist(k);}return;}}hLatch=-1;};
+ for(let k=0;k<HS.length;k++){const d=Math.hypot(px-HS[k].at[0],pz-HS[k].at[1]);if(d<(pl.car?4.5:2.6)){if(hLatch!==k){hLatch=k;openHeist(k);}return;}}hLatch=-1;};
 let hPanel=-1;
 const openHeist=k=>{hPanel=k;for(const q in keys)keys[q]=false;actHeld=false;renderHeist();$('hpanel').hidden=false;$('touch').style.visibility='hidden';};
 const closeHeist=()=>{hPanel=-1;$('hpanel').hidden=true;$('touch').style.visibility='visible';last=performance.now();};
@@ -2840,9 +2847,9 @@ const lobbyOf=k=>NET.peersArr().filter(p=>p.presence&&p.presence.h===k&&p.presen
 const needOf=k=>{const m=/(\d+)(?:\s*-\s*(\d+))?/.exec(HS[k].crew)||[0,1];const a=+m[1]||1;return{min:a,max:+m[2]||a};};
 let hpRT=0,crewLow=0;
 const renderHeist=()=>{const h=HS[hPanel],k=hPanel,crew=crewOf(k),near=NET.peersArr().filter(p=>p.presence&&Math.hypot((+p.presence.x||0)-pl.x,(+p.presence.z||0)-pl.z)<40);
- const rp=k<heistDone?Math.round(h.reward/2):h.reward;
+ const rp=hDone(k)?Math.round(h.reward/2):h.reward;
  $('hpT').textContent=h.title;$('hpD').textContent=h.desc;
- $('hpM').textContent=`${h.crew} · Zorluk ${'★'.repeat(h.diff)}${'☆'.repeat(6-h.diff)} · Ödül $${rp.toLocaleString('tr-TR')}${k<heistDone?' (tekrar)':''}`;
+ $('hpM').textContent=`${h.crew} · Zorluk ${'★'.repeat(h.diff)}${'☆'.repeat(6-h.diff)} · Ödül $${rp.toLocaleString('tr-TR')}${hDone(k)?' (tekrar)':''}`;
  const names=a=>a.map(p=>NET.nameOf(p)).join(', ');
  const nd=needOf(k),lob=lobbyOf(k),need=nd.min===nd.max?`${nd.min} oyuncu`:`${nd.min}-${nd.max} oyuncu`;let txt,btn,ok;
  if(crew.length){ok=crew.length+1<=nd.max;txt=`Bu soygunda olan ekip: ${names(crew)}.`+(ok?' Katılabilirsin.':` Ekip dolu (${nd.max}/${nd.max}).`);btn=ok?'Ekibe katıl':'Ekip dolu';}
@@ -2855,11 +2862,11 @@ const renderHeist=()=>{const h=HS[hPanel],k=hPanel,crew=crewOf(k),near=NET.peers
 const joinHeist=k=>{closeHeist();if(k<0)return;if(pl.car)exitCar();crewLow=0;startMission(k,HS);};
 $('hpGo').addEventListener('click',()=>{if($('hpGo').disabled)return;joinHeist(hPanel);});
 $('hpX').addEventListener('click',closeHeist);
-const completeHeist=(kk)=>{const k=kk===undefined?M.i:kk,h=HS[k],first=k===heistDone,pay=first?h.reward:Math.round(h.reward/2);
- pl.money+=pay;if(first){heistDone=Math.min(HS.length,heistDone+1);LS.set('oheist',heistDone);}
+const completeHeist=(kk)=>{const k=kk===undefined?M.i:kk,h=HS[k],first=!hDone(k),pay=first?h.reward:Math.round(h.reward/2);
+ pl.money+=pay;if(first){HDN[k]=1;heistDone=HDN.filter(Boolean).length;LS.set('oheists',HDN);LS.set('oheist',heistDone);}
  NET.wasIn=null;if(kk===undefined){NET.done=10;NET.lastH=k;cleanupMission();}
  showBig('SOYGUN TAMAM','#3ee07a',`+$${pay.toLocaleString('tr-TR')} · ${h.title}`,4.5);
- showMsg(first&&heistDone<HS.length?`Yeni soygun açıldı: ${HS[heistDone].title}. Haritada yeşil $ işareti.`:heistDone>=HS.length?'Bütün soygunları açtın! İstediğini tekrar oynayabilirsin.':'Tekrar oynadığın için yarım ödeme aldın.',6);};
+ showMsg(first?(heistDone>=HS.length?'Bütün soygunları bitirdin! İstediğini tekrar oynayabilirsin.':`${heistDone}/${HS.length} soygun bitti. Diğerleri haritada yeşil $ işareti.`):'Tekrar oynadığın için yarım ödeme aldın.',6);};
 const crewSync=(dt=.1)=>{if(M.i<0)return;
 for(const p of NET.peersArr()){const q=p.presence||{};if(q.h!==M.hid)continue;
  if(q.ph===999){showMsg(`${NET.nameOf(p)} soygunu tamamladı!`,3);completeHeist();return;}
@@ -2877,14 +2884,15 @@ const NET={lobby:null,room:null,user:null,ok:false,names:{},asked:{},remotes:new
  nameOf(p){const q=p.presence||{};return (p.by&&this.names[p.by])||(typeof q.nm==='string'&&q.nm.slice(0,18))||'Oyuncu';}};
 NET.wsMode=(typeof claude==='undefined'||!claude.use)&&/^https?:$/.test(location.protocol);
 /* ---------- yolcu koltukları: bir araca en fazla 4 kişi (şoför + 3 yolcu) ---------- */
-const seatsOf=t=>{const v=VT[t];if(!v)return 0;return v.bike||v.tank||(v.jet&&!v.civ)?2:4;};
+const seatsOf=t=>{const v=VT[t];if(!v)return 0;return v.bike||v.tank?2:4;};
 NET.myId=()=>{try{const ps=NET.room?NET.room.peers():[];const m=ps.find(p=>p.isMe&&p.sameTab)||ps.find(p=>p.isMe);return m?m.peer:'';}catch(_){return'';}};
 const ridersOf=pid=>NET.peersArr().filter(p=>p.presence&&p.presence.rd===pid);
 const freeSeat=(pid,type,skip)=>{const used=new Set(ridersOf(pid).filter(p=>p.peer!==skip).map(p=>p.presence.se));for(let k=1;k<seatsOf(type);k++)if(!used.has(k))return k;return 0;};
 const leaveRide=msg=>{const r=pl.ride&&NET.remotes.get(pl.ride.peer);pl.ride=null;pl.p.g.visible=true;
  if(r){const a=r.a||0;pl.x=r.x+Math.cos(a)*(2.4+Math.random());pl.z=r.z-Math.sin(a)*(2.4+Math.random());}pushOut(pl,.5);if(msg)showMsg(msg,2.5);};
+const rideX=r=>{const v=VT[r.ctype];return v?((v.scale||1)-1)*4.5+(v.jet?2:0):0;};
 const tryRide=()=>{if(!ONLINE||!NET.room)return false;let best=null,bd=4.8;
- for(const r of NET.remotes.values()){if(!r.car||r.rd)continue;const d=Math.hypot(r.x-pl.x,r.z-pl.z);if(d<bd){bd=d;best=r;}}
+ for(const r of NET.remotes.values()){if(!r.car||r.rd)continue;const d=Math.hypot(r.x-pl.x,r.z-pl.z)-rideX(r);if(d<bd){bd=d;best=r;}}
  if(!best)return false;
  if(best.y>1){showMsg('Araç havada, binemezsin.',2);return true;}
  const cap=seatsOf(best.ctype),seat=freeSeat(best.peer,best.ctype);
@@ -2914,7 +2922,7 @@ const wsRoom=url=>{let ws=null,ok=false,me=null,host=null,peers=Object.freeze([]
   ws.onclose=()=>{set(false);peers=Object.freeze([]);if(!closed)setTimeout(open,2500);};ws.onerror=()=>{};};
  open();
  const tx=o=>{if(ok&&ws.readyState===1)ws.send(JSON.stringify(o));};
- return{world:true,isHost:()=>ok&&me!==null&&me===host,on:(k,f)=>{H[k]=f;},sendEvents:l=>tx({t:'e',l}),sendWorld:d=>tx({t:'w',d}),sendReq:d=>tx({t:'r',d}),peers:()=>peers,connected:()=>ok,
+ return{world:true,isHost:()=>ok&&!(me!==null&&host!==null&&me!==host),on:(k,f)=>{H[k]=f;},sendEvents:l=>tx({t:'e',l}),sendWorld:d=>tx({t:'w',d}),sendReq:d=>tx({t:'r',d}),peers:()=>peers,connected:()=>ok,
   presence:p=>{Object.assign(state,p);if(ok&&ws.readyState===1)ws.send(JSON.stringify({t:'p',d:p}));return Promise.resolve();},
   onConnection:f=>{cbs.push(f);setTimeout(()=>f(ok),0);return()=>{};},onPeers:()=>()=>{},
   leave:()=>{closed=true;try{ws&&ws.close();}catch(_){}return Promise.resolve();}};};
@@ -2988,9 +2996,9 @@ const leaveOnline=()=>{if(NET.room){NET.room.leave().catch(()=>{});NET.room=null
 const setMode=online=>{if(online===ONLINE)return;saveState();if(pl.ride)leaveRide();if(M.i>=0)cleanupMission();if(pl.car)exitQuiet();heat=0;mis.on=false;destM.visible=false;
  LS.set(ONLINE?'omoney':'money',pl.money);LS.set(ONLINE?'ogarage':'garage',garage);
  ONLINE=online;pl.money=Math.max(0,+LS.get(ONLINE?'omoney':'money',ONLINE?5000:150)||0);garage=LS.get(ONLINE?'ogarage':'garage',[]);if(!Array.isArray(garage))garage=[];
- loadHouses();heistDone=clamp(+LS.get('oheist',0)||0,0,HS.length);lastMoney=-1;if(myCar&&!myCar.dead&&cars.indexOf(myCar)>=0)removeCar(myCar);myCar=null;
+ loadHouses();{const old=clamp(+LS.get('oheist',0)||0,0,HS.length),a=LS.get('oheists',null);HDN=Array.isArray(a)?HS.map((_,i)=>a[i]?1:0):HS.map((_,i)=>i<old?1:0);heistDone=HDN.filter(Boolean).length;}lastMoney=-1;if(myCar&&!myCar.dead&&cars.indexOf(myCar)>=0)removeCar(myCar);myCar=null;
  if(!loadState()){pl.x=home.x;pl.z=home.z-5;pl.a=PI;yaw=PI;}storyM.visible=false;for(const m of hMarks)m.visible=false;
- $('netL').hidden=!ONLINE;if(ONLINE){joinOnline();showBig('ONLINE','#3ee07a',NET.lobby||NET.wsMode?'Online odaya bağlanılıyor':'Çok oyunculu bağlantı yok: tek başına',3);showMsg('Yeşil $ işaretleri soygun. İlk soygun: '+HS[0].title+'. Telefonda Arabacı > Uçanlar.',6);}
+ $('netL').hidden=!ONLINE;if(ONLINE){joinOnline();showBig('ONLINE','#3ee07a',NET.lobby||NET.wsMode?'Online odaya bağlanılıyor':'Çok oyunculu bağlantı yok: tek başına',3);showMsg('Yeşil $ işaretleri soygun: hepsi açık, istediğini seç. Telefonda Arabacı > Uçanlar.',6);}
  else{leaveOnline();showMsg('Hikâye moduna döndün.',3);}};
 
 /* ---------- otomatik kayıt: konum, can, zırh, silahlar, mermi, saat, işaret ---------- */
