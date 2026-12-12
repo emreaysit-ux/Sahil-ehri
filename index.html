@@ -42,7 +42,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
  <h2><span>EMOMTY</span></h2><div class="ln"></div><p>STUDIOS</p><small>sunar</small>
 </div></div>
 <script>{const sp=document.getElementById('splash');const go=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),800);};sp.addEventListener('click',go);setTimeout(go,3600);}</script>
-<canvas id="c"></canvas><div id="spdfx"></div><div id="rhud" hidden></div><div id="rres" hidden></div>
+<canvas id="c"></canvas><div id="spdfx"></div><div id="rhud" hidden></div><button id="rexit" hidden>PİSTTEN ÇIK</button><div id="rres" hidden></div>
 
 <style>
 #hud{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));text-align:right;font-family:'Bebas Neue',Impact,sans-serif;pointer-events:none;display:none}
@@ -53,7 +53,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .bar i{display:block;height:100%;width:100%;background:#e0403a;transition:width .2s}
 #carbar{background:#10283d}#carbar i{background:#4aa3ff}
 #rhud{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:10px;background:rgba(10,10,16,.72);color:#fff;font:400 24px/1.1 'Bebas Neue',Impact,sans-serif;letter-spacing:1px;white-space:nowrap;pointer-events:none;z-index:5}#rhud[hidden],#rres[hidden]{display:none}
-#rres{position:fixed;top:64px;left:50%;transform:translateX(-50%);min-width:240px;padding:12px 18px;border-radius:12px;background:rgba(10,10,16,.82);color:#fff;font:400 22px/1.35 'Bebas Neue',Impact,sans-serif;pointer-events:none;z-index:5}#rres b{display:block;color:#ffd23a;font-weight:400;font-size:28px}#rres small{display:block;font-size:16px;color:#cfd3dc}
+#rexit{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 46px);left:50%;transform:translateX(-50%);min-height:40px;padding:0 18px;border-radius:20px;border:2px solid #000;background:#e0403a;color:#fff;font:400 20px 'Bebas Neue',Impact,sans-serif;letter-spacing:1px;cursor:pointer;z-index:6;touch-action:manipulation}#rexit[hidden]{display:none}#rexit:active{filter:brightness(1.3)}
+#rres{position:fixed;top:112px;left:50%;transform:translateX(-50%);min-width:240px;padding:12px 18px;border-radius:12px;background:rgba(10,10,16,.82);color:#fff;font:400 22px/1.35 'Bebas Neue',Impact,sans-serif;pointer-events:none;z-index:5}#rres b{display:block;color:#ffd23a;font-weight:400;font-size:28px}#rres small{display:block;font-size:16px;color:#cfd3dc}
 #spd{font-size:30px;line-height:1;color:#fff;margin-top:5px;letter-spacing:1px}#spd small{font-size:16px;color:#cfe3ff}#spd[hidden],#nitbar[hidden]{display:none}
 #nitbar{height:8px;background:#0d1f33}#nitbar i{background:linear-gradient(90deg,#3ac8ff,#c8f4ff);transition:none}
 #spdfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.5) 100%)}#spdfx.n{background:radial-gradient(ellipse at center,transparent 45%,rgba(40,150,255,.35) 85%,rgba(10,40,90,.6) 100%)}
@@ -2266,6 +2267,7 @@ const trkFx=(dt,c)=>{if(!TRK.ready)return;const px=pl.car?pl.car.x:pl.x,pz=pl.ca
  if(near&&TD.crowd){const o=TD.cobj,ex=RACE.st==='race'||RACE.st==='done'?1:.35;for(let i=0;i<TD.cb.length;i++){const b=TD.cb[i];o.position.set(b.x,b.y+Math.max(0,Math.sin(time*7+b.ph))*.35*ex,b.z);o.updateMatrix();TD.crowd.setMatrixAt(i,o.matrix);}TD.crowd.instanceMatrix.needsUpdate=true;}
  if(c&&RACE.st==='race')for(const p of TD.pads){const dx=c.x-p.x,dz=c.z-p.z,al=dx*p.s.tx+dz*p.s.tz,lt=dx*p.s.nx+dz*p.s.nz;if(Math.abs(al)<5&&Math.abs(lt)<3.6){if(!(NIT.pad>0)){bang(.25,.5,1100);showMsg('TURBO!',1);}NIT.pad=1.6;NIT.f=1;}}};
 
+{const b=$('rexit');const go=e=>{e.preventDefault();e.stopPropagation();if(RACE.in)raceLeave('Pistten çıktın.');};b.addEventListener('click',go);b.addEventListener('pointerdown',e=>e.stopPropagation());}
 const raceGrid=k=>{const N_=TRK.S.length,i=(N_-4-Math.floor(k/2)*3)%N_,s=TRK.S[i],sd=k%2?-1:1;return{x:s.x+s.nx*sd*3.6,z:s.z+s.nz*sd*3.6,a:Math.atan2(s.tx,s.tz)};};
 const raceExit=()=>{const s=TRK.S[TRK.S.length-14];return[s.x-s.nx*(TRK.hw+9),s.z-s.nz*(TRK.hw+9)];};
 // şehirdeki giriş noktası
@@ -2297,7 +2299,7 @@ const raceEnter=()=>{const c=pl.car;
  raceSlot(true);showBig('SAHİL PİSTİ','#ffd23a',syncOn()?'Arkadaşların gelsin diye bekleniyor…':'3 tur · hazır ol',2.5);};
 const raceSlot=force=>{const me=NET.myId?NET.myId():'',ids=[me,...racePeers().filter(p=>p.presence.rid===RACE.rid).map(p=>String(p.peer))].sort(),k=Math.max(0,ids.indexOf(me))%8;
  if(force||k!==RACE.slot){RACE.slot=k;const g=raceGrid(k);if(pl.car)tpCar(pl.car,g.x,g.z,g.a);}};
-const raceLeave=msg=>{RACE.in=false;RACE.st='off';setLights(0);if(RACE.gate)RACE.gate.visible=false;$('rhud').hidden=true;$('rres').hidden=true;
+const raceLeave=msg=>{RACE.in=false;RACE.st='off';setLights(0);$('rexit').hidden=true;if(RACE.gate)RACE.gate.visible=false;$('rhud').hidden=true;$('rres').hidden=true;
  const e=RACE.ent;if(pl.car&&!pl.car.dead)tpCar(pl.car,e.x,e.z+14,0);else{pl.x=e.x;pl.z=e.z+12;JC.ok=0;}
  for(const c of cars.slice())if(c.rent){if(c===pl.car){exitCar();pl.x=e.x;pl.z=e.z+12;}removeCar(c);}if(msg)showMsg(msg,3);};
 const fmtT=ms=>{const s=ms/1000,m=Math.floor(s/60);return m+':'+(s%60).toFixed(1).padStart(4,'0');};
@@ -2308,14 +2310,14 @@ const raceStep=dt=>{if(!RACE.ent)raceEntInit();
   if(d<4.5&&state==='play'){if(!RACE.latch){RACE.latch=true;raceEnter();}}else if(d>9)RACE.latch=false;return;}
  const c=pl.car,now=Date.now();
  // pistten çıkış koşulları
- if(state!=='play'||!inTrk(pl.car?pl.car.x:pl.x,pl.car?pl.car.z:pl.z)){RACE.in=false;RACE.st='off';$('rhud').hidden=true;$('rres').hidden=true;if(RACE.gate)RACE.gate.visible=false;return;}
+ if(state!=='play'||!inTrk(pl.car?pl.car.x:pl.x,pl.car?pl.car.z:pl.z)){RACE.in=false;RACE.st='off';$('rhud').hidden=true;$('rres').hidden=true;$('rexit').hidden=true;if(RACE.gate)RACE.gate.visible=false;return;}
  if(c&&raceBanned(c)){exitCar();showMsg('Bu araç pistte yasak!',2);}
  if(!c&&RACE.st!=='done'){const ex=raceExit();if(Math.hypot(pl.x-ex[0],pl.z-ex[1])<3){raceLeave('Pistten çıktın.');return;}}
  if(RACE.exitM&&RACE.exitM.userData.a)RACE.exitM.userData.a.position.y=4.6+Math.sin(time*3)*.4;
  // arabayı pistte tut (bariyerler)
  if(c){const q=trkNear(c.x,c.z,RACE.ti);RACE.ti=q.i;const lim=TRK.hw+1.6-Math.max(.5,c.spec.w/2);
   if(Math.abs(q.lat)>lim){const s=TRK.S[q.i],ex_=Math.abs(q.lat)-lim,sg=Math.sign(q.lat),ox=c.x,oz=c.z;c.x-=s.nx*sg*ex_;c.z-=s.nz*sg*ex_;wallHit(c,ox,oz);}}
- const hud=$('rhud');hud.hidden=false;trkFx(dt,c);
+ const hud=$('rhud');hud.hidden=false;if($('rexit').hidden)$('rexit').hidden=false;trkFx(dt,c);
  if(RACE.st==='lobby'){
   if(syncOn()){const at=raceAt(RACE.rid);if(at)RACE.rs=at;if(RACE.rs>now+2500){const op=raceOpen(now+2500);if(op&&op.rid!==RACE.rid&&op.at<RACE.rs){RACE.rid=op.rid;RACE.rs=op.at;}}raceSlot(false);}
   if(c){const g=raceGrid(RACE.slot);c.v=0;c.x=g.x;c.z=g.z;c.a=g.a;c.va=g.a;}
@@ -2731,6 +2733,7 @@ let photos=LS.get('photos',[]);if(!Array.isArray(photos))photos=[];
 let myCar=null,phoneOpen=false,phApp='home',dealTab='normal',pickCol={},galIdx=-1;
 const fmt=n=>'$'+Math.round(n).toLocaleString('tr-TR');
 const ICONS={
+ stuck:'<circle cx="16" cy="16" r="11" stroke="#fff" stroke-width="3" fill="none"/><path d="M12.6 13a3.4 3.4 0 1 1 4.9 3.1c-1 .5-1.5 1.2-1.5 2.4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="16" cy="23" r="1.9" fill="#fff"/>',
  kod:'<path d="M12 9 5 16l7 7M20 9l7 7-7 7" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
  house:'<path d="M4 16 16 6l12 10h-3v10h-7v-7h-4v7H7V16Z" fill="#fff"/>',
  car:'<path d="M5 15h22l-2-6a3 3 0 0 0-3-2H10a3 3 0 0 0-3 2Z" fill="#fff"/><rect x="3" y="14" width="26" height="7" rx="2" fill="#fff"/><circle cx="9" cy="22" r="3" fill="#1b0f2a"/><circle cx="23" cy="22" r="3" fill="#1b0f2a"/>',
@@ -2741,6 +2744,14 @@ const ICONS={
  radio:'<rect x="4" y="11" width="24" height="16" rx="3" fill="#fff"/><path d="M8 11 22 4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="19" r="4.5" fill="#1b0f2a"/><rect x="19" y="15" width="6" height="2" fill="#1b0f2a"/><rect x="19" y="20" width="6" height="2" fill="#1b0f2a"/>',
  taxi:'<rect x="11" y="4" width="10" height="5" rx="1" fill="#1b0f2a"/><path d="M6 15l2-5h16l2 5Z" fill="#1b0f2a"/><rect x="3" y="14" width="26" height="8" rx="2" fill="#1b0f2a"/><circle cx="9" cy="23" r="3" fill="#fff"/><circle cx="23" cy="23" r="3" fill="#fff"/>'
 };
+// takıldıysan: silahçının önüne ışınla
+const unstuck=()=>{if(state!=='play'){showMsg('Şu an ışınlanamazsın.',2);return;}
+ if(RACE.in)raceLeave('');if(pl.ride)leaveRide();if(pl.car){const c=pl.car;exitCar();if(c.cr){c.cr.air=0;c.cr.vy=0;}}
+ pl.kb=null;pl.p.g.rotation.x=0;pl.p.g.rotation.z=0;pl.p.g.visible=true;
+ let best=null;for(const[dx,dz]of[[0,5],[4,4],[-4,4],[0,8],[6,0],[-6,0],[0,-6]]){const o={x:shopPos.x+dx,z:shopPos.z+dz};if(!pushOut(o,.6)){best=o;break;}}
+ if(!best){best={x:shopPos.x,z:shopPos.z+5};pushOut(best,.6);}
+ pl.x=best.x;pl.z=best.z;pl.a=Math.atan2(shopPos.x-pl.x,shopPos.z-pl.z);yaw=pl.a;JC.ok=0;camDist=7;shopLatch=true;
+ showMsg('Silahçının önüne ışınlandın.',2.5);};
 const CODES={merhaba:2000000};
 const redeemCode=()=>{const i=$('kodIn'),m=$('kodMsg');if(!i||!m)return;const v=i.value.trim().toLocaleLowerCase('tr-TR'),key=ONLINE?'okodlar':'kodlar',used=LS.get(key,[]);
  if(!v){m.textContent='Önce bir kod yaz.';return;}
@@ -2748,7 +2759,7 @@ const redeemCode=()=>{const i=$('kodIn'),m=$('kodMsg');if(!i||!m)return;const v=
  if(Array.isArray(used)&&used.includes(v)){m.textContent='Bu kodu zaten kullandın.';m.style.color='#ffd23a';return;}
  pl.money+=CODES[v];LS.set(key,[...(Array.isArray(used)?used:[]),v]);i.value='';m.textContent=`Kod kabul edildi! +${fmt(CODES[v])}`;m.style.color='#3ee07a';$('phMoney').textContent=fmt(pl.money);bang(.25,.3,1500);};
 const APPS=[{id:'deal',name:'Arabacı',ic:'car',bg:'#e0403a'},{id:'cam',name:'Kamera',ic:'cam',bg:'#3a3f47'},{id:'gal',name:'Galeri',ic:'gal',bg:'#b44cff'},
- {id:'map',name:'Harita',ic:'map',bg:'#1f9e8a'},{id:'jobs',name:'Görevler',ic:'flag',bg:'#ff8c1a'},{id:'taxi',name:'Taksi',ic:'taxi',bg:'#f2c21b'},{id:'radio',name:'Radyo',ic:'radio',bg:'#3aa0ff'},{id:'kod',name:'Kodlar',ic:'kod',bg:'#7d3cff'},{id:'heists',name:'Soygunlar',ic:'flag',bg:'#2e8b57',online:1},{id:'emlak',name:'Emlak',ic:'house',bg:'#16a085'}];
+ {id:'map',name:'Harita',ic:'map',bg:'#1f9e8a'},{id:'jobs',name:'Görevler',ic:'flag',bg:'#ff8c1a'},{id:'taxi',name:'Taksi',ic:'taxi',bg:'#f2c21b'},{id:'radio',name:'Radyo',ic:'radio',bg:'#3aa0ff'},{id:'kod',name:'Kodlar',ic:'kod',bg:'#7d3cff'},{id:'stuck',name:"I'm Stuck",ic:'stuck',bg:'#ff4d4d'},{id:'heists',name:'Soygunlar',ic:'flag',bg:'#2e8b57',online:1},{id:'emlak',name:'Emlak',ic:'house',bg:'#16a085'}];
 const carSvg=(t,col)=>{if(VT[t].jet)return `<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M3 17h28l6-3-6-3H3l2 3Z" fill="${col}" stroke="#333" stroke-width=".5"/><path d="M14 14 22 4h3l-4 10ZM14 17l8 9h3l-4-9Z" fill="${col}" stroke="#333" stroke-width=".5"/><path d="M3 11 1 5h3l4 6Z" fill="${col}"/><rect x="27" y="12" width="4" height="2" fill="#26303f"/></svg>`;
  if(VT[t].bike)return `<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="9" y="14" width="22" height="5" rx="2" fill="${col}"/><rect x="13" y="11" width="9" height="3" fill="#151515"/><circle cx="11" cy="23" r="4" fill="#151515" stroke="#4ff3ff" stroke-width="1.4"/><circle cx="29" cy="23" r="4" fill="#151515" stroke="#4ff3ff" stroke-width="1.4"/><rect x="27" y="9" width="2" height="6" fill="#222"/></svg>`;
  const s=VT[t],k=34/5.6,L=s.l*k,H=s.h*k,wr=(s.big?.62:s.h<.62?.42:.46)*k,lift=(s.lift||0)*k,by=28-wr*.95-lift-H,x0=20-L/2,cw=s.cl*k,cx=20+s.cz*k-cw/2;
@@ -2820,6 +2831,7 @@ $('phBack').addEventListener('click',()=>{if(phApp==='gal'&&galIdx>=0){galIdx=-1
 $('phClose').addEventListener('click',closePhone);
 $('phBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const D_=b.dataset;
  if(D_.kod){redeemCode();return;}
+ if(D_.app==='stuck'){closePhone();unstuck();return;}
  if(D_.app){if(D_.app==='map'){closePhone();openMap();$('mClear').disabled=!wp;return;}if(D_.app==='cam'){closePhone();openCamera();return;}phApp=D_.app;galIdx=-1;}
  else if(D_.tab)dealTab=D_.tab;
  else if(D_.etab!==undefined)emTab=+D_.etab;
